@@ -122,6 +122,9 @@ FaceTime only accepts virtual cameras built as macOS *Camera Extensions*. OBS 30
 3. **Turn off FaceTime Reactions.** Reactions trigger full-screen effects from hand gestures, and two thumbs up sets off fireworks, so the Clasped Peace Tower can set them off. While the camera is in use, click the green camera icon in the menu bar (**Video Effects** in Control Center) and switch off **Reactions**.
 4. FaceTime shows *you* a mirrored self-view. The other person sees the un-mirrored image.
 5. If the camera isn't listed, quit FaceTime (⌘Q) and reopen it.
+6. To confirm FaceTime is really using the virtual camera: the pass-through image looks just like your webcam. Press **F** to force the fade, or turn **Effects** off and on, and watch FaceTime.
+
+FaceTime is stricter than Zoom about frame size. It only accepts frames that match the size the camera advertises, which is 1920×1080 for the OBS Camera Extension. webcam-filters detects this and scales its output to match automatically. If you set `virtual_camera.width/height` yourself, keep them at 1920×1080 on macOS.
 
 This also works in other macOS apps that use the system camera picker: Photo Booth, QuickTime, Safari, Chrome, Messages, and so on.
 
@@ -237,7 +240,7 @@ This trains a small logistic-regression model (numpy only) on landmark features 
 | Section | Notable keys |
 |---|---|
 | `camera` | `index`, `width`, `height`, `fps` |
-| `virtual_camera` | `enabled`, `backend` (`obs`, `v4l2loopback`, `unitycapture`, or `null` for auto), `device`, `retry_interval_s` |
+| `virtual_camera` | `enabled`, `width`/`height` (output size; `null` means match what the device advertises, which is 1920×1080 for OBS on macOS, otherwise the camera size), `backend` (`obs`, `v4l2loopback`, `unitycapture`, or `null` for auto), `device`, `retry_interval_s` |
 | `ui` | `enabled`, `active_transition`, `active_gesture`, `trigger_mode` (`toggle`/`hold`), `debug_overlay`, `mirror_preview`, `preview_width` |
 | `transition` | `duration_s`, `easing` (`linear`, `ease_in_out_cubic`, `ease_in_out_sine`, `ease_in_out_quad`, `ease_out_quad`, `smoothstep`) |
 | `segmentation` | `input_width` (model input size; lower is faster), `temporal_smoothing` (0–1, higher means less flicker but more lag), `mask_low`/`mask_high` (contrast stretch of the soft mask), `mask_dilate_px`, `feather_px` |
@@ -260,6 +263,7 @@ This trains a small logistic-regression model (numpy only) on landmark features 
 - Check the panel's *Virtual cam* status. If it says *not running*, hover over it for the exact error and redo the [one-time setup](#one-time-virtual-camera-setup).
 - macOS: make sure OBS isn't running its own virtual camera, and that the camera extension was approved in System Settings.
 - Start webcam-filters before Zoom or FaceTime, or restart the app (Zoom only enumerates cameras at launch).
+- FaceTime selects OBS Virtual Camera but keeps showing (or switching back to) the MacBook camera: the output size probably doesn't match the device's advertised format. The panel's *Virtual cam* line should read `1920x1080`. Remove any `virtual_camera.width/height` override, restart webcam-filters, then reselect the camera in FaceTime.
 - FaceTime: you need OBS 30 or newer. Older OBS versions use a plugin type FaceTime won't load. The extension must show as enabled in **System Settings → General → Login Items & Extensions → Camera Extensions**.
 - Linux: load v4l2loopback with `exclusive_caps=1`.
 - Zoom or FaceTime shows a frozen or black frame (or the OBS placeholder): webcam-filters isn't running. Start it again and re-select the camera.

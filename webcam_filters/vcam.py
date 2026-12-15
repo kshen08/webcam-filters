@@ -54,9 +54,11 @@ class VirtualCamOutput:
 
     @property
     def device(self) -> str:
-        if not self.cam:
-            return ""
-        return f"{self.cam.device}, {self.out_size[0]}x{self.out_size[1]}"
+        return getattr(self.cam, "device", "") if self.cam else ""
+
+    @property
+    def size_text(self) -> str:
+        return f"{self.out_size[0]}x{self.out_size[1]}" if self.cam else ""
 
     def _choose_out_size(self) -> tuple[int, int]:
         w, h = self.cfg.get("width"), self.cfg.get("height")

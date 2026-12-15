@@ -364,6 +364,7 @@ class Pipeline(threading.Thread):
             "calibrating": self.calibrator.active,
             "vcam_running": self.vcam.running,
             "vcam_device": self.vcam.device,
+            "vcam_size": self.vcam.size_text,
             "vcam_error": self.vcam.error,
             "fps": fps,
             "proc_ms": proc_ms,

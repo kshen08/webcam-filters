@@ -123,8 +123,7 @@ class ControlPanel(QMainWindow):
         self.gesture_bar.setTextVisible(False)
         self.gesture_bar.setFixedHeight(10)
         self.bg_label = QLabel()
-        self.vcam_label = QLabel()
-        self.vcam_label.setWordWrap(True)
+        self.vcam_label = QLabel()  # kept to one line: wrapped labels overlap rows in QFormLayout
         self.perf_label = QLabel()
         self.msg_label = QLabel()
         self.msg_label.setWordWrap(True)
@@ -234,8 +233,8 @@ class ControlPanel(QMainWindow):
         self.bg_label.setText(f"{_dot('#2ecc71')} captured" if st.get("has_background")
                               else f"{_dot('#e74c3c')} not captured - press C")
         if st.get("vcam_running"):
-            self.vcam_label.setText(f"{_dot('#2ecc71')} running ({st.get('vcam_device', '')})")
-            self.vcam_label.setToolTip("")
+            self.vcam_label.setText(f"{_dot('#2ecc71')} running · {st.get('vcam_size', '')}")
+            self.vcam_label.setToolTip(st.get("vcam_device", ""))
         else:
             self.vcam_label.setText(f"{_dot('#e74c3c')} not running (retrying)")
             self.vcam_label.setToolTip(st.get("vcam_error", ""))

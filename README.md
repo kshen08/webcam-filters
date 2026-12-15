@@ -115,7 +115,9 @@ The control panel opens with a live preview. The virtual camera starts automatic
 
 ### FaceTime (macOS)
 
-FaceTime only accepts virtual cameras built as macOS *Camera Extensions*. OBS 30+ installs one, so no extra setup is needed beyond the [macOS virtual camera setup](#macos-obs-virtual-camera). (Older OBS versions and other plugin-style virtual cameras don't appear in FaceTime.)
+FaceTime only accepts virtual cameras built as macOS *Camera Extensions*. OBS 30+ installs one. (Older OBS versions and other plugin-style virtual cameras don't appear in FaceTime.)
+
+**Restart your Mac (or run `killall avconferenced`) once after installing OBS.** FaceTime's video is captured by a background system service, `avconferenced`, that normally runs from boot. If it started before the OBS camera existed, it can't use it. FaceTime lists *OBS Virtual Camera*, but selecting it silently keeps the MacBook camera, and the choice resets every time FaceTime opens. Running `killall avconferenced` (with FaceTime quit) is harmless: macOS relaunches the service immediately with an up-to-date camera list.
 
 1. Start webcam-filters first.
 2. In FaceTime, open the **Video** menu in the menu bar and choose **OBS Virtual Camera**. The same menu works during a call.
@@ -263,7 +265,8 @@ This trains a small logistic-regression model (numpy only) on landmark features 
 - Check the panel's *Virtual cam* status. If it says *not running*, hover over it for the exact error and redo the [one-time setup](#one-time-virtual-camera-setup).
 - macOS: make sure OBS isn't running its own virtual camera, and that the camera extension was approved in System Settings.
 - Start webcam-filters before Zoom or FaceTime, or restart the app (Zoom only enumerates cameras at launch).
-- FaceTime selects OBS Virtual Camera but keeps showing (or switching back to) the MacBook camera: the output size probably doesn't match the device's advertised format. The panel's *Virtual cam* line should read `1920x1080`. Remove any `virtual_camera.width/height` override, restart webcam-filters, then reselect the camera in FaceTime.
+- FaceTime selects OBS Virtual Camera but keeps showing (or switching back to) the MacBook camera: almost always FaceTime's capture service started before OBS was installed. Quit FaceTime, run `killall avconferenced` (macOS restarts it), and reopen FaceTime, or just reboot. To confirm, `/usr/bin/log show --last 5m --predicate 'process == "avconferenced"' | grep "captureDevice is nil"` shows the service rejecting the camera.
+- If that doesn't help, check that the output size matches the device's advertised format. The panel's *Virtual cam* line should read `1920x1080`. Remove any `virtual_camera.width/height` override, restart webcam-filters, then reselect the camera in FaceTime.
 - FaceTime: you need OBS 30 or newer. Older OBS versions use a plugin type FaceTime won't load. The extension must show as enabled in **System Settings → General → Login Items & Extensions → Camera Extensions**.
 - Linux: load v4l2loopback with `exclusive_caps=1`.
 - Zoom or FaceTime shows a frozen or black frame (or the OBS placeholder): webcam-filters isn't running. Start it again and re-select the camera.

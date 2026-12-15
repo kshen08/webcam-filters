@@ -1,11 +1,11 @@
 # webcam-filters
 
-A Python virtual camera that sits between your webcam and Zoom (or Meet, Teams, OBS, ...) and plays a transition effect when you make a hand gesture.
+A Python virtual camera that sits between your webcam and Zoom or FaceTime (or Meet, Teams, Photo Booth, ...) and plays a transition effect when you make a hand gesture.
 
-The first effect is **Fade to background**. You make the trigger gesture, and over about 1.5 seconds your body fades out until the video shows only the empty room, as if you'd vanished. Make the gesture again (or release it, in *hold* mode) and you fade back in. Zoom sees the output as an ordinary webcam.
+The first effect is **Fade to background**. You make the trigger gesture, and over about 1.5 seconds your body fades out until the video shows only the empty room, as if you'd vanished. Make the gesture again (or release it, in *hold* mode) and you fade back in. Zoom and FaceTime see the output as an ordinary webcam.
 
 ```
-webcam ──► segmentation (MediaPipe) ──► fade into background plate ──► virtual camera ──► Zoom
+webcam ──► segmentation (MediaPipe) ──► fade into background plate ──► virtual camera ──► Zoom / FaceTime
       └──► hand landmarks ──► gesture ──► debounce ──► state machine ──┘
 ```
 
@@ -25,7 +25,7 @@ Transitions and gestures are plugins, so you can add a new one by dropping in a 
 - [One-time virtual camera setup](#one-time-virtual-camera-setup)
 - [Installation](#installation)
 - [Running](#running)
-- [Selecting the camera in Zoom](#selecting-the-camera-in-zoom)
+- [Selecting the camera in Zoom or FaceTime](#selecting-the-camera-in-zoom-or-facetime)
 - [The control panel](#the-control-panel)
 - [Calibrating the background](#calibrating-the-background)
 - [Hotkeys](#hotkeys)
@@ -104,12 +104,26 @@ The control panel opens with a live preview. The virtual camera starts automatic
 
 **macOS camera permission:** macOS grants camera access to the app you launched Python from (Terminal, iTerm, or VS Code), not to Python. On first launch, click **Allow** in the prompt. If you denied it earlier, enable that app in **System Settings → Privacy & Security → Camera**, then fully quit and reopen it.
 
-## Selecting the camera in Zoom
+## Selecting the camera in Zoom or FaceTime
+
+### Zoom
 
 1. Start webcam-filters first.
 2. In Zoom, open **Settings → Video → Camera** and pick **OBS Virtual Camera** (macOS or Windows) or **Webcam Filters** (Linux).
 3. Optional: Zoom mirrors *your own* view by default (**Mirror my video**). Other participants always see the un-mirrored image.
 4. If the camera isn't listed, quit Zoom completely and reopen it. Zoom only scans for cameras at startup.
+
+### FaceTime (macOS)
+
+FaceTime only accepts virtual cameras built as macOS *Camera Extensions*. OBS 30+ installs one, so no extra setup is needed beyond the [macOS virtual camera setup](#macos-obs-virtual-camera). (Older OBS versions and other plugin-style virtual cameras don't appear in FaceTime.)
+
+1. Start webcam-filters first.
+2. In FaceTime, open the **Video** menu in the menu bar and choose **OBS Virtual Camera**. The same menu works during a call.
+3. **Turn off FaceTime Reactions.** Reactions trigger full-screen effects from hand gestures, and two thumbs up sets off fireworks, so the Clasped Peace Tower can set them off. While the camera is in use, click the green camera icon in the menu bar (**Video Effects** in Control Center) and switch off **Reactions**.
+4. FaceTime shows *you* a mirrored self-view. The other person sees the un-mirrored image.
+5. If the camera isn't listed, quit FaceTime (⌘Q) and reopen it.
+
+This also works in other macOS apps that use the system camera picker: Photo Booth, QuickTime, Safari, Chrome, Messages, and so on.
 
 ## The control panel
 
@@ -239,12 +253,16 @@ This trains a small logistic-regression model (numpy only) on landmark features 
 - Another app (Zoom, FaceTime, Photo Booth, a browser tab) may hold the camera exclusively. Close it, or pick a different camera in Zoom first.
 - Wrong camera: use `python -m webcam_filters --camera 1`, or set `camera.index` in `config.json`. iPhone Continuity Camera and virtual cameras also take index numbers.
 
-**Virtual camera not showing up in Zoom**
+**The preview shows a frozen image, an OBS placeholder, or the app's own output**
+- The app is capturing from the *virtual camera* instead of your webcam. Camera numbering can change after installing OBS or when an iPhone appears as a Continuity Camera. Quit and start with `--camera 1` (or 2, ...) until the preview shows your live webcam, then set `camera.index` in `config.json`.
+
+**Virtual camera not showing up in Zoom or FaceTime**
 - Check the panel's *Virtual cam* status. If it says *not running*, hover over it for the exact error and redo the [one-time setup](#one-time-virtual-camera-setup).
 - macOS: make sure OBS isn't running its own virtual camera, and that the camera extension was approved in System Settings.
-- Start webcam-filters before Zoom, or restart Zoom, since it only enumerates cameras at launch.
+- Start webcam-filters before Zoom or FaceTime, or restart the app (Zoom only enumerates cameras at launch).
+- FaceTime: you need OBS 30 or newer. Older OBS versions use a plugin type FaceTime won't load. The extension must show as enabled in **System Settings → General → Login Items & Extensions → Camera Extensions**.
 - Linux: load v4l2loopback with `exclusive_caps=1`.
-- Zoom shows a frozen or black frame: the app was closed. Start it again and re-select the camera.
+- Zoom or FaceTime shows a frozen or black frame (or the OBS placeholder): webcam-filters isn't running. Start it again and re-select the camera.
 
 **Flickering gesture detection**
 - Turn on debug mode and watch which sub-score drops out.
@@ -264,6 +282,8 @@ This trains a small logistic-regression model (numpy only) on landmark features 
 - If the preview lags but the output doesn't, reduce `ui.preview_width`.
 
 **Everyone in the frame disappears.** That's expected: the segmenter masks every person it sees.
+
+**Fireworks, balloons, or confetti appear in FaceTime.** Those are FaceTime Reactions responding to the gesture. Turn them off (see [FaceTime](#facetime-macos)).
 
 ## How to add a new transition or gesture
 

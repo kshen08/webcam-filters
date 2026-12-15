@@ -227,7 +227,10 @@ class ControlPanel(QMainWindow):
         extra = f" ({prog * 100:.0f}%)" if state in ("fading out", "fading in") else ""
         if st.get("calibrating"):
             state, color, extra = "calibrating", "#e67e22", ""
-        self.state_label.setText(f"{_dot(color)} {state}{extra}")
+        label = st.get("state_label") or state
+        if st.get("calibrating"):
+            label = state
+        self.state_label.setText(f"{_dot(color)} {label}{extra}")
         self.gesture_bar.setValue(int(100 * st.get("gesture_confidence", 0.0)))
         self.gesture_bar.setFormat("active" if st.get("gesture_active") else "")
         self.bg_label.setText(f"{_dot('#2ecc71')} captured" if st.get("has_background")

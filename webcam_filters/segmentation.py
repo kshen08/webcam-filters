@@ -44,7 +44,10 @@ class PersonSegmenter:
 
         # Contrast stretch the soft confidence into a cleaner matte.
         lo, hi = float(self.cfg["mask_low"]), float(self.cfg["mask_high"])
+        conf = m
         m = np.clip((m - lo) / max(1e-3, hi - lo), 0.0, 1.0)
+        if self.cfg.get("solidify", True):
+            m = self._solidify(m, conf)
         self.small_mask = m
 
         # Grow the mask a little (covers hair / edge halos), then feather it.
@@ -57,6 +60,26 @@ class PersonSegmenter:
         if f > 0.5:
             m = cv2.GaussianBlur(m, (0, 0), sigmaX=f / 2.0)
         return cv2.resize(m, (w, h), interpolation=cv2.INTER_LINEAR)
+
+    def _solidify(self, m: np.ndarray, conf: np.ndarray) -> np.ndarray:
+        """Make the inside of the silhouette fully opaque, keeping the soft edge.
+
+        The model is often only half-sure about the middle of a person (flat hair,
+        dark clothes), which would leave you partly visible when faded out and
+        makes clones look hollow. Holes enclosed by the silhouette are filled
+        only where the model had some confidence, so real background (e.g. the gap
+        between an arm and your body) stays background.
+        """
+        binary = (m > 0.5).astype(np.uint8)
+        contours, _ = cv2.findContours(binary, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        if not contours:
+            return m
+        filled = np.zeros_like(binary)
+        cv2.drawContours(filled, contours, -1, 1, thickness=-1)
+        holes = (filled == 1) & (binary == 0) & (conf > float(self.cfg.get("hole_fill_confidence", 0.15)))
+        binary[holes] = 1
+        core = cv2.erode(binary, np.ones((3, 3), np.uint8)).astype(np.float32)
+        return np.maximum(m, core)
 
     def reset(self) -> None:
         self._prev = None

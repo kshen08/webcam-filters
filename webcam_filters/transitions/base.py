@@ -22,6 +22,9 @@ class Transition(ABC):
     display_name: str = ""
     #: Set to False if the effect doesn't need a calibrated background plate.
     requires_background: bool = True
+    #: Optional friendlier names for the generic states shown in the control panel,
+    #: e.g. {"invisible": "cloned"}. Keys: visible, fading out, invisible, fading in.
+    state_labels: dict[str, str] = {}
 
     def __init__(self, options: dict | None = None):
         # Per-transition options from config["transitions"][name].

@@ -359,6 +359,8 @@ class Pipeline(threading.Thread):
     def _status(self, fps: float, error: str, proc_ms: float = 0.0) -> dict:
         return {
             "state": self.controller.state if self.settings["enabled"] else "off (pass-through)",
+            "state_label": (self.transition.state_labels.get(self.controller.state, self.controller.state)
+                            if self.settings["enabled"] and self.transition else ""),
             "progress": self.controller.progress,
             "has_background": self.background is not None,
             "calibrating": self.calibrator.active,

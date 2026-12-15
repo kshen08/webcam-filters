@@ -33,6 +33,8 @@
     "temporal_smoothing": 0.55,
     "mask_low": 0.25,
     "mask_high": 0.75,
+    "solidify": true,
+    "hole_fill_confidence": 0.15,
     "mask_dilate_px": 10,
     "feather_px": 25
   },
@@ -60,7 +62,18 @@
     "samples_dir": "samples"
   },
   "transitions": {
-    "fade_to_background": {}
+    "fade_to_background": {},
+    "clones": {
+      "count_per_side": 1,
+      "spacing": 0.28,
+      "scale": 0.92,
+      "opacity": 1.0,
+      "delay_s": 0.0,
+      "edge_tighten": [
+        0.45,
+        0.95
+      ]
+    }
   },
   "gestures": {
     "clasped_peace_tower": {

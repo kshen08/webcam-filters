@@ -2,18 +2,23 @@
 
 A Python virtual camera that sits between your webcam and Zoom or FaceTime (or Meet, Teams, Photo Booth, ...) and plays a transition effect when you make a hand gesture.
 
-The first effect is **Fade to background**. You make the trigger gesture, and over about 1.5 seconds your body fades out until the video shows only the empty room, as if you'd vanished. Make the gesture again (or release it, in *hold* mode) and you fade back in. Zoom and FaceTime see the output as an ordinary webcam.
+Two effects are included. Pick one in the control panel:
+
+- **Fade to background.** You make the trigger gesture, and over about 1.5 seconds your body fades out until the video shows only the empty room, as if you'd vanished.
+- **Clones (left and right).** Copies of you slide out from behind you to your left and right and fade in. They're slightly smaller, so they read as standing just behind you, and they move with you.
+
+Make the gesture again (or release it, in *hold* mode) and the effect reverses. Zoom and FaceTime see the output as an ordinary webcam.
 
 ```
 webcam ──► segmentation (MediaPipe) ──► fade into background plate ──► virtual camera ──► Zoom / FaceTime
       └──► hand landmarks ──► gesture ──► debounce ──► state machine ──┘
 ```
 
-**How the effect works:**
-1. You capture a clean *background plate*: you step out of frame and the app takes the median of a couple of seconds of frames.
-2. Every frame, MediaPipe's selfie segmenter produces a mask of your body.
-3. The mask is smoothed over time (so it doesn't flicker), grown slightly, and feathered (so the edge doesn't look cut out).
-4. The person region is blended into the plate with an eased alpha that animates from 0 to 1.
+**How the effects work:**
+1. Every frame, MediaPipe's selfie segmenter produces a mask of your body.
+2. The mask is smoothed over time (so it doesn't flicker), filled in where the model is unsure about the middle of your body, grown slightly, and feathered (so the edge doesn't look cut out).
+3. An eased progress value animates from 0 to 1 when the gesture triggers.
+4. *Fade to background* blends the person region into a clean *background plate*, a picture of the empty room captured during calibration. *Clones* cuts you out with the mask, then scales, shifts, and composites copies onto the live frame, with the real you drawn in front. Clones doesn't need a background plate.
 
 Transitions and gestures are plugins, so you can add a new one by dropping in a single file (see [How to add a new transition or gesture](#how-to-add-a-new-transition-or-gesture)).
 
@@ -135,7 +140,7 @@ This also works in other macOS apps that use the system camera picker: Photo Boo
 | Control | What it does |
 |---|---|
 | **Effects ON / OFF** | Master switch. When OFF, the raw webcam feed passes straight through to the virtual camera, and segmentation and gesture detection are skipped to save CPU. |
-| **Transition** | The effect to play. Lists every registered transition (for now, *Fade to background*). |
+| **Transition** | The effect to play: *Fade to background* or *Clones (left and right)*. Lists every registered transition. |
 | **Gesture** | The trigger gesture. Lists every registered gesture (for now, *Clasped Peace Tower*). |
 | **Trigger** | *Toggle*: each gesture flips between visible and invisible. *Hold*: you stay invisible only while you hold the gesture. |
 | **Duration / Easing** | Length and curve of the fade. |
@@ -245,10 +250,11 @@ This trains a small logistic-regression model (numpy only) on landmark features 
 | `virtual_camera` | `enabled`, `width`/`height` (output size; `null` means match what the device advertises, which is 1920×1080 for OBS on macOS, otherwise the camera size), `backend` (`obs`, `v4l2loopback`, `unitycapture`, or `null` for auto), `device`, `retry_interval_s` |
 | `ui` | `enabled`, `active_transition`, `active_gesture`, `trigger_mode` (`toggle`/`hold`), `debug_overlay`, `mirror_preview`, `preview_width` |
 | `transition` | `duration_s`, `easing` (`linear`, `ease_in_out_cubic`, `ease_in_out_sine`, `ease_in_out_quad`, `ease_out_quad`, `smoothstep`) |
-| `segmentation` | `input_width` (model input size; lower is faster), `temporal_smoothing` (0–1, higher means less flicker but more lag), `mask_low`/`mask_high` (contrast stretch of the soft mask), `mask_dilate_px`, `feather_px` |
+| `segmentation` | `input_width` (model input size; lower is faster), `temporal_smoothing` (0–1, higher means less flicker but more lag), `mask_low`/`mask_high` (contrast stretch of the soft mask), `solidify` (make the inside of your silhouette fully opaque), `hole_fill_confidence`, `mask_dilate_px`, `feather_px` |
 | `hands` | `input_width`, `num_hands`, MediaPipe confidence thresholds |
 | `gesture_debounce` | `score_smoothing`, `on_threshold`, `off_threshold`, `hold_s`, `release_s` |
 | `calibration` | `countdown_s`, `capture_s`, `save_path` |
+| `transitions.clones` | `count_per_side` (clones on each side), `spacing` (distance between neighbours as a fraction of frame width), `scale` (each step outward is this much smaller), `opacity`, `delay_s` (above 0, each clone lags further behind you in time, so the clones look like they move independently; try `0.15`), `edge_tighten` (pulls the clone's edge inward so it doesn't carry a halo of background) |
 | `gestures.<name>` / `transitions.<name>` | Per-plugin options. For example, for the Clasped Peace Tower: `allow_single_hand`, `single_hand_penalty`, `[lo, hi]` ramps for each sub-score, and `method` (`rules`/`classifier`) |
 
 ## Troubleshooting
@@ -288,7 +294,12 @@ This trains a small logistic-regression model (numpy only) on landmark features 
 - Close other heavy apps. On laptops, plug in power: battery saver throttles the CPU.
 - If the preview lags but the output doesn't, reduce `ui.preview_width`.
 
-**Everyone in the frame disappears.** That's expected: the segmenter masks every person it sees.
+**Everyone in the frame disappears (or gets cloned).** That's expected: the segmenter masks every person it sees, including reflections in windows or mirrors.
+
+**Clones look hollow, cut off, or drag a patch of background with them**
+- Hollow or see-through clones: keep `segmentation.solidify` on. Lowering `hole_fill_confidence` fills more aggressively.
+- A halo or patch of wall around each clone: raise the first value of `transitions.clones.edge_tighten` (for example, `[0.6, 0.95]`), or lower `segmentation.mask_dilate_px`.
+- Clones cut off at the frame edge: lower `spacing` or sit closer to the centre of the frame. Clones are cropped where they leave the picture.
 
 **Fireworks, balloons, or confetti appear in FaceTime.** Those are FaceTime Reactions responding to the gesture. Turn them off (see [FaceTime](#facetime-macos)).
 

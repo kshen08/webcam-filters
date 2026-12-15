@@ -21,7 +21,7 @@ import math
 import numpy as np
 
 from webcam_filters.config import resolve_path
-from webcam_filters.detection import INDEX_TIP, WRIST, DetectionResults, Hand
+from webcam_filters.detection import INDEX_TIP, WRIST, DetectionResults
 from webcam_filters.gestures import Gesture, GestureReading, register_gesture
 from webcam_filters.hand_features import (
     finger_up_score, hand_size, normalized_landmarks, ramp_down, thumb_up_score,

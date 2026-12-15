@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 import cv2
 import numpy as np
 
+from webcam_filters.camera_permission import ensure_camera_permission
 from webcam_filters.background import BackgroundCalibrator, load_plate
 from webcam_filters.config import Config, resolve_path
 from webcam_filters.detection import DetectionResults
@@ -54,11 +55,20 @@ class FrameGrabber(threading.Thread):
         self.cap: cv2.VideoCapture | None = None
 
     def _open(self) -> bool:
+        ok, msg = ensure_camera_permission()
+        if not ok:
+            if msg != self.error:
+                print(f"[camera] {msg}")
+            self.error = msg
+            return False
         cap = cv2.VideoCapture(self.index)
         if not cap.isOpened():
             cap.release()
-            self.error = f"Cannot open camera index {self.index} (check camera permissions / index)"
+            self.error = (f"Cannot open camera index {self.index}. Is another app using it, "
+                          f"or is the index wrong? (set camera.index in config.json or use --camera N)")
+            print(f"[camera] {self.error}")
             return False
+        print(f"[camera] opened camera index {self.index}")
         cap.set(cv2.CAP_PROP_FRAME_WIDTH, self.width)
         cap.set(cv2.CAP_PROP_FRAME_HEIGHT, self.height)
         cap.set(cv2.CAP_PROP_FPS, self.fps)
@@ -110,6 +120,7 @@ class FrameGrabber(threading.Thread):
 class Snapshot:
     preview_rgb: np.ndarray | None = None
     status: dict = field(default_factory=dict)
+    seq: int = 0  # increments with every published frame
 
 
 class Pipeline(threading.Thread):
@@ -365,4 +376,4 @@ class Pipeline(threading.Thread):
 
     def _publish(self, preview: np.ndarray | None, status: dict) -> None:
         with self._snap_lock:
-            self._snapshot = Snapshot(preview, status)
+            self._snapshot = Snapshot(preview, status, self._snapshot.seq + 1)

@@ -4,3 +4,4 @@ opencv-contrib-python>=4.9 # same OpenCV flavour mediapipe depends on (don't als
 numpy>=1.24
 pyvirtualcam>=0.11
 PySide6>=6.6
+pyobjc-framework-AVFoundation; sys_platform == "darwin"  # asks macOS for camera permission

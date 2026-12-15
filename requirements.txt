@@ -1,0 +1,6 @@
+# Python 3.10 - 3.12 (MediaPipe does not publish wheels for newer Pythons yet)
+mediapipe>=0.10.14        # Tasks API: ImageSegmenter + HandLandmarker
+opencv-contrib-python>=4.9 # same OpenCV flavour mediapipe depends on (don't also install opencv-python)
+numpy>=1.24
+pyvirtualcam>=0.11
+PySide6>=6.6

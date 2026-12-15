@@ -1,0 +1,19 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Local runtime state
+config.json            # your personal config (created from config.default.json)
+data/                  # captured background plates
+samples/               # recorded gesture training samples
+models/*.tflite        # MediaPipe models (auto-downloaded on first run)
+models/*.task
+models/gesture_classifier.json  # classifier trained on your own samples
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
